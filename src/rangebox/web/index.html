@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Каталог файлов с поддержкой докачки через HTTP Range">
+  <title>RangeBox — каталог файлов</title>
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="shell bar"><a class="brand" href="/">RangeBox</a><a href="/docs">Документация API</a></div></header>
+  <main class="shell">
+    <h1>Каталог файлов</h1>
+    <p class="lede">Скачивайте наборы данных и смотрите видео с перемоткой.</p>
+    {% if files %}
+    <ul class="files" aria-label="Доступные файлы">
+      {% for file in files %}
+      <li>
+        <div class="row">
+          <div class="name"><strong>{{ file.name }}</strong><small>{{ "{:,}".format(file.size).replace(",", " ") }} байт</small></div>
+          <div class="actions">
+            <a href="{{ file.url }}" download>Скачать<span class="hidden"> {{ file.name }}</span></a>
+            <button type="button" data-url="{{ file.url }}" aria-label="Проверить Range для {{ file.name }}">Проверить Range</button>
+          </div>
+        </div>
+        <p class="result" role="status"></p>
+        {% if file.preview %}
+        <details><summary>Открыть видео</summary><video controls preload="none"><source src="{{ file.url }}?inline=true"></video></details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">Каталог пуст. Добавьте файлы в папку данных и перезапустите приложение.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

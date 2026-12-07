@@ -1,0 +1,27 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --group docker
+      - run: uv run --locked pre-commit run --all-files
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest
+      - run: docker build -t rangebox:ci .
+      - run: uv run --locked --group docker pytest -o addopts='' tests_container
+      - run: docker save rangebox:ci | gzip > rangebox-image.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rangebox-image
+          path: rangebox-image.tar.gz
