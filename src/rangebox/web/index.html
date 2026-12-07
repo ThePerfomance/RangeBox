@@ -9,31 +9,70 @@
   <script src="/static/site.js" defer></script>
 </head>
 <body>
-  <header class="top"><div class="shell bar"><a class="brand" href="/">RangeBox</a><a href="/docs">Документация API</a></div></header>
+  <header class="top">
+    <div class="shell bar">
+      <a class="brand" href="/">RangeBox</a>
+      <nav aria-label="Документация"><a href="/docs">Документация API</a></nav>
+    </div>
+  </header>
   <main class="shell">
-    <h1>Каталог файлов</h1>
-    <p class="lede">Скачивайте наборы данных и смотрите видео с перемоткой.</p>
-    {% if files %}
-    <ul class="files" aria-label="Доступные файлы">
-      {% for file in files %}
-      <li>
-        <div class="row">
-          <div class="name"><strong>{{ file.name }}</strong><small>{{ "{:,}".format(file.size).replace(",", " ") }} байт</small></div>
-          <div class="actions">
-            <a href="{{ file.url }}" download>Скачать<span class="hidden"> {{ file.name }}</span></a>
-            <button type="button" data-url="{{ file.url }}" aria-label="Проверить Range для {{ file.name }}">Проверить Range</button>
-          </div>
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Каталог файлов<br>с докачкой</h1>
+        <p class="lede">Скачивайте наборы данных, проверяйте HTTP Range и смотрите видео с перемоткой.</p>
+      </div>
+      <figure class="range-example">
+        <figcaption>Запрос первых 1&nbsp;024 байтов</figcaption>
+        <code>Range: bytes=0-1023</code>
+        <div class="ruler" aria-hidden="true">
+          {% for group in range(4) %}
+          <span>
+            {% for segment in range(4) %}<i></i>{% endfor %}
+          </span>
+          {% endfor %}
         </div>
-        <p class="result" role="status"></p>
-        {% if file.preview %}
-        <details><summary>Открыть видео</summary><video controls preload="none"><source src="{{ file.url }}?inline=true"></video></details>
-        {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}
-    <p class="empty">Каталог пуст. Добавьте файлы в папку данных и перезапустите приложение.</p>
-    {% endif %}
+        <div class="ruler-labels" aria-hidden="true">
+          <span>0</span><span>256</span><span>512</span><span>768</span><span>1&nbsp;023</span>
+        </div>
+      </figure>
+    </section>
+
+    <section class="catalog" aria-labelledby="files-title">
+      <div class="catalog-heading">
+        <h2 id="files-title">Доступные файлы</h2>
+        {% if files %}<p>Всего: {{ files | length }}</p>{% endif %}
+      </div>
+      {% if files %}
+      <div class="column-labels file-grid" aria-hidden="true">
+        <span>Имя файла</span><span>Размер</span><span>Действия</span>
+      </div>
+      <ul class="files" role="list" data-range="bytes=0-1023">
+        {% for file in files %}
+        <li class="file">
+          <div class="file-grid file-row">
+            <div class="file-name"><bdi>{{ file.name }}</bdi></div>
+            <div class="size">{{ "{:,}".format(file.size).replace(",", " ") }} байт</div>
+            <div class="actions">
+              <a class="control download" href="{{ file.url }}" download>Скачать<span class="sr-only"> {{ file.name }}</span></a>
+              <button class="control probe" type="button" data-url="{{ file.url }}" aria-label="Проверить Range для {{ file.name }}" hidden>Проверить Range</button>
+            </div>
+          </div>
+          <p class="result" role="status"></p>
+          {% if file.preview %}
+          <details class="preview">
+            <summary>Открыть видео<span class="sr-only"> {{ file.name }}</span></summary>
+            <video controls preload="none" aria-label="{{ file.name }}">
+              <source src="{{ file.url }}?inline=true">
+            </video>
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">Каталог пуст. Добавьте файлы в папку данных и перезапустите приложение.</p>
+      {% endif %}
+    </section>
   </main>
 </body>
 </html>
