@@ -10,7 +10,7 @@ COPY src/ src/
 RUN uv sync --locked --no-dev --no-editable
 COPY scripts/demo_data.py scripts/demo_data.py
 COPY demo/sample.mp4 demo/sample.mp4
-RUN .venv/bin/python scripts/demo_data.py
+RUN .venv/bin/python scripts/demo_data.py && chown 10001:10001 /app/data
 
 USER 10001:10001
 EXPOSE 8000

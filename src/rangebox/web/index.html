@@ -21,6 +21,19 @@
         <h1 id="page-title">Каталог файлов<br>с докачкой</h1>
         <p class="lede">Скачивайте наборы данных, проверяйте HTTP Range и смотрите видео с перемоткой.</p>
       </div>
+      {% if owner %}
+      <div class="range-example uploader">
+        <h2>Загрузить файл</h2>
+        <p>После загрузки файл увидят все, кто откроет каталог.</p>
+        <form id="upload">
+          <input type="file" aria-label="Выбрать файл" required>
+          <button class="control" type="submit">Загрузить</button>
+          <progress max="100" value="0" hidden aria-label="Ход загрузки"></progress>
+          <span role="status" id="upload-status"></span>
+        </form>
+        <noscript>Для отправки файла включите JavaScript.</noscript>
+      </div>
+      {% else %}
       <figure class="range-example">
         <figcaption>Запрос первых 1&nbsp;024 байтов</figcaption>
         <code>Range: bytes=0-1023</code>
@@ -35,6 +48,7 @@
           <span>0</span><span>256</span><span>512</span><span>768</span><span>1&nbsp;023</span>
         </div>
       </figure>
+      {% endif %}
     </section>
 
     <section class="catalog" aria-labelledby="files-title">
@@ -46,14 +60,15 @@
       <div class="column-labels file-grid" aria-hidden="true">
         <span>Имя файла</span><span>Размер</span><span>Действия</span>
       </div>
-      <ul class="files" role="list" data-range="bytes=0-1023">
+      <ul data-base="{{ share_base }}" class="files" role="list" data-range="bytes=0-1023">
         {% for file in files %}
-        <li class="file">
+        <li class="file" id="{{ file.id }}">
           <div class="file-grid file-row">
             <div class="file-name"><bdi>{{ file.name }}</bdi></div>
             <div class="size">{{ "{:,}".format(file.size).replace(",", " ") }} байт</div>
             <div class="actions">
               <a class="control download" href="{{ file.url }}" download>Скачать<span class="sr-only"> {{ file.name }}</span></a>
+              <button type="button" class="control copy" aria-label="Скопировать ссылку на {{ file.name }}" hidden>Ссылка</button>
               <button class="control probe" type="button" data-url="{{ file.url }}" aria-label="Проверить Range для {{ file.name }}" hidden>Проверить Range</button>
             </div>
           </div>
@@ -70,7 +85,7 @@
         {% endfor %}
       </ul>
       {% else %}
-      <p class="empty">Каталог пуст. Добавьте файлы в папку данных и перезапустите приложение.</p>
+      <p class="empty">В каталоге пока нет файлов.</p>
       {% endif %}
     </section>
   </main>

@@ -97,7 +97,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
 .catalog-heading p { color: var(--muted); font: 13px/20px var(--mono); }
 .file-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(116px, 180px) 232px;
+  grid-template-columns: minmax(0, 1fr) minmax(116px, 160px) 336px;
   gap: 24px;
   align-items: center;
 }
@@ -185,7 +185,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
   .intro { grid-template-columns: 1fr; gap: 24px; margin-block-end: 40px; }
   .range-example { padding: 24px; }
 }
-@media (max-width: 640px) {
+@media (max-width: 800px) {
   .shell { width: calc(100% - 40px); }
   .file-grid { grid-template-columns: 1fr; gap: 4px; }
   .column-labels { display: none; }
@@ -197,3 +197,27 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
 @media (prefers-reduced-motion: reduce) {
   .control { transition: none; }
 }
+
+.uploader { display: grid; gap: 16px; }
+.uploader p { color: var(--panel-muted); }
+.uploader form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.uploader input { min-width: 0; flex: 1 1 240px; font: inherit; }
+.uploader input::file-selector-button, .copy {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid #89988e;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 10px 12px;
+  min-height: 44px;
+  margin-right: 4px;
+}
+.uploader button { background: var(--signal); color: var(--ink); }
+.uploader button:hover { background: #c9ec9a; }
+.uploader :focus-visible { outline-color: var(--signal); }
+.uploader progress { width: 100%; accent-color: var(--signal); }
+#upload-status { width: 100%; overflow-wrap: anywhere; }
+#upload-status:empty { display: none; }
+.copy:hover { background: #edf1eb; }
+.file:target { box-shadow: inset 4px 0 var(--green); }
+.share-url { width: 100%; padding: 8px; font: inherit; }

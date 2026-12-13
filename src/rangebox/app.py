@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from rangebox.catalog import Catalog
 from rangebox.transfer import VIDEO_TYPES, DownloadResponse
+from rangebox.upload import can_upload, publish
 
 _ASSETS = Path(__file__).parent / "web"
 
@@ -35,7 +36,8 @@ class FileItem(BaseModel):
 def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAPI:
     """Собрать приложение с каталогом, шаблоном и трассировкой."""
     folder = root if root is not None else Path(os.environ.get("RANGEBOX_DATA", "data"))
-    catalog = Catalog(folder.resolve())
+    folder = folder.resolve()
+    share_base = os.getenv("RANGEBOX_SHARE_URL", "").rstrip("/")
     provider: TracerProvider | None = None
     if tracer is None and os.environ.get("RANGEBOX_TRACE") == "console":
         provider = TracerProvider(resource=Resource.create({"service.name": "rangebox"}))
@@ -57,7 +59,7 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
 
     def file_items() -> list[FileItem]:
         files = []
-        for entry in catalog.entries():
+        for entry in Catalog(folder).entries():
             size = entry.metadata()
             if size is not None:
                 files.append(
@@ -73,7 +75,27 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home(request: Request) -> Response:
-        return templates.TemplateResponse(request, "index.html", {"files": file_items()})
+        return templates.TemplateResponse(
+            request,
+            "index.html",
+            {
+                "files": file_items(),
+                "owner": can_upload(request),
+                "share_base": share_base if can_upload(request) else "",
+            },
+        )
+
+    @app.put("/api/files", status_code=201)
+    async def upload(request: Request, name: str) -> FileItem:
+        """Опубликовать тело запроса под новым именем с локального компьютера."""
+        entry, size = await publish(request, folder, name)
+        return FileItem(
+            id=entry.id,
+            name=name,
+            size=size,
+            url=f"/files/{entry.id}",
+            preview=entry.path.suffix.lower() in VIDEO_TYPES,
+        )
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
@@ -102,7 +124,7 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
         if_range: Annotated[str | None, Header(alias="If-Range")] = None,
     ) -> Response:
         """Скачать файл или узнать его метаданные через HEAD."""
-        entry = catalog.get(file_id)
+        entry = Catalog(folder).get(file_id)
         if entry is None:
             raise HTTPException(status_code=404, detail="Файл не найден")
         return DownloadResponse(entry, inline, transfer_tracer)

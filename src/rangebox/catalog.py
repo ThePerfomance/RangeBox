@@ -13,6 +13,11 @@ class PublishedFile:
     id: str
     path: Path
 
+    @classmethod
+    def from_path(cls, path: Path) -> "PublishedFile":
+        """Получить стабильный ключ из имени публикации."""
+        return cls(hashlib.sha256(path.name.encode("utf-8")).hexdigest(), path)
+
     def metadata(self) -> int | None:
         """Вернуть текущий размер доступного обычного файла."""
         try:
@@ -31,10 +36,9 @@ class Catalog:
             for path in sorted(root.iterdir(), key=lambda item: item.name.casefold()):
                 if path.name.startswith("."):
                     continue
-                identifier = hashlib.sha256(path.name.encode("utf-8")).hexdigest()
-                entry = PublishedFile(identifier, path)
+                entry = PublishedFile.from_path(path)
                 if entry.metadata() is not None:
-                    self._files[identifier] = entry
+                    self._files[entry.id] = entry
 
     def entries(self) -> tuple[PublishedFile, ...]:
         """Вернуть опубликованные записи в порядке отображения."""
