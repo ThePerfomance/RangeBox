@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Каталог файлов с поддержкой докачки через HTTP Range">
   <title>RangeBox — каталог файлов</title>
-  <link rel="stylesheet" href="/static/site.css?v=2">
+  <link rel="stylesheet" href="/static/site.css?v=3">
   <script src="/static/site.js?v=2" defer></script>
+  <script src="/static/parts.js?v=1" defer></script>
 </head>
 <body>
   <header class="top">
@@ -73,6 +74,42 @@
             </div>
           </div>
           <p class="result" role="status"></p>
+          {% if file.size %}
+          <details class="parts" data-size="{{ file.size }}" hidden>
+            <summary>Скачать по частям<span class="sr-only"> {{ file.name }}</span></summary>
+            <div class="part-panel">
+              <div class="part-line">
+                <strong class="part-title">Фрагменты файла</strong>
+                <span class="percent">0%</span>
+              </div>
+              <div class="part-line part-stats">
+                <span class="received"></span>
+                <span class="part-count"></span>
+              </div>
+              <div class="pieces" aria-hidden="true"></div>
+              <div class="part-line">
+                <div class="part-key">
+                  <span class="done">Получено</span>
+                  <span class="active">Загружается</span>
+                  <span>Ожидает</span>
+                </div>
+                <div class="part-pages" hidden>
+                  <button type="button" class="previous" aria-label="Предыдущие фрагменты">←</button>
+                  <span></span>
+                  <button type="button" class="next" aria-label="Следующие фрагменты">→</button>
+                </div>
+              </div>
+              <p class="byte-range"></p>
+              <div class="part-controls">
+                <button type="button" class="control transfer">Начать скачивание</button>
+                <a class="control save-parts" download="{{ file.name }}" hidden>Сохранить файл</a>
+                <button type="button" class="control reset-parts" hidden>Сбросить</button>
+                <label><input type="checkbox" class="slow" {% if file.size <= 8388608 %}checked{% endif %}> Демо с паузами</label>
+              </div>
+              <p class="part-message" role="status"></p>
+            </div>
+          </details>
+          {% endif %}
           {% if file.preview %}
           <details class="preview">
             <summary>Открыть видео<span class="sr-only"> {{ file.name }}</span></summary>

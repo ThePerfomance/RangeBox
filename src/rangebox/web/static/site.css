@@ -221,3 +221,49 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
 .copy:hover { background: #edf1eb; }
 .file:target { box-shadow: inset 4px 0 var(--green); }
 .share-url { width: 100%; padding: 8px; font: inherit; }
+
+.parts { margin-top: 8px; }
+.parts summary { width: fit-content; padding-block: 8px; cursor: pointer; font-size: 14px; color: var(--green); }
+.part-panel {
+  margin-top: 8px;
+  padding: 20px 24px;
+  background: var(--panel);
+  color: var(--panel-text);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  --waiting: #52665d;
+  --loading: #ffc875;
+}
+.part-panel :focus-visible { outline-color: var(--signal); }
+.part-line, .part-controls, .part-key, .part-pages:not([hidden]) {
+  display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+}
+.part-line { justify-content: space-between; }
+.part-title { font-weight: 500; font-size: 18px; }
+.percent { color: var(--signal); font: 24px/32px var(--mono); }
+.part-stats, .byte-range, .part-pages { font: 13px/20px var(--mono); overflow-wrap: anywhere; }
+.part-stats, .part-key, .part-controls label { color: var(--panel-muted); font-size: 13px; }
+.pieces { display: grid; gap: 4px; margin: 16px 0 12px; grid-template-columns: repeat(var(--columns), minmax(0,1fr)); }
+.piece, .part-key span::before { background: var(--waiting); border-radius: 3px; }
+.piece { height: 32px; }
+.part-key span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
+.piece.done, .part-key .done::before { background: var(--signal); }
+.piece.active, .part-key .active::before { background: var(--loading); }
+.piece.resume { outline: 2px solid var(--loading); outline-offset: -2px; }
+.byte-range { margin-block: 16px; }
+.part-controls { gap: 8px; }
+.part-controls .transfer, .save-parts { background: var(--signal); color: var(--ink); }
+.part-controls .transfer:hover, .save-parts:hover { background: #ccefa0; color: var(--ink); }
+.part-controls label { padding: 8px; cursor: pointer; }
+.slow { accent-color: var(--signal); vertical-align: middle; }
+.reset-parts, .part-pages button { background: transparent; border: 1px solid var(--panel-muted); color: inherit; }
+.part-pages button { width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+.part-pages button:disabled { opacity: .45; cursor: default; }
+.part-message { font-size: 14px; }
+.part-message:not(:empty) { margin-top: 12px; }
+@media (max-width: 700px) {
+  .part-panel { padding: 16px; }
+  .pieces { grid-template-columns: repeat(min(8,var(--columns)), minmax(0,1fr)); }
+  .piece { height: 20px; }
+  .part-stats { gap: 4px; }
+}
