@@ -1,18 +1,18 @@
 :root {
   color-scheme: light;
   font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
-  --paper: #f7f7f3;
-  --surface: #fdfdfa;
+  --paper: #f4f6f3;
+  --surface: #fff;
   --ink: #1b2520;
   --secondary: #42534b;
   --muted: #52635a;
   --line: #d4ddd5;
-  --green: #234c3c;
+  --green: #135541;
   --green-hover: #173e30;
-  --panel: #172922;
+  --panel: #102f26;
   --panel-text: #f2f6ef;
   --panel-muted: #bacfc1;
-  --signal: #b7dc84;
+  --signal: #c0ef84;
   --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
   background: var(--paper);
@@ -36,23 +36,23 @@ a:hover { color: var(--green-hover); }
 }
 .brand { color: var(--ink); font-size: 20px; font-weight: 600; text-decoration: none; }
 .bar nav { font-size: 14px; }
-main { padding-block: 64px 80px; }
+main { padding-block: 32px 80px; }
 
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: center;
-  gap: 48px;
-  margin-block-end: 64px;
+  gap: 32px;
+  margin-block-end: 40px;
 }
 h1 {
-  font-size: clamp(40px, 6vw, 68px);
+  font-size: clamp(36px, 4.2vw, 56px);
   font-weight: 500;
   line-height: 1.04;
   letter-spacing: -.035em;
 }
 .lede {
-  max-width: 35ch;
+  max-width: 42ch;
   margin-block-start: 20px;
   color: var(--secondary);
   font-size: 18px;
@@ -97,7 +97,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
 .catalog-heading p { color: var(--muted); font: 13px/20px var(--mono); }
 .file-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(116px, 160px) 336px;
+  grid-template-columns: minmax(0, 1fr) minmax(116px, 160px) 368px;
   gap: 24px;
   align-items: center;
 }
@@ -148,7 +148,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
 .result:empty { margin: 0; }
 .result[data-state="partial"] { color: var(--green-hover); }
 .result[data-state="error"] { color: #842f2b; }
-.preview { margin-block-start: 12px; }
+.preview { margin-block-start: 0; }
 .preview summary {
   width: fit-content;
   max-width: 100%;
@@ -180,14 +180,14 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
   white-space: nowrap;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   main { padding-block: 40px 64px; }
-  .intro { grid-template-columns: 1fr; gap: 24px; margin-block-end: 40px; }
+  .intro { grid-template-columns: minmax(0,1fr); gap: 24px; margin-block-end: 40px; }
   .range-example { padding: 24px; }
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .shell { width: calc(100% - 40px); }
-  .file-grid { grid-template-columns: 1fr; gap: 4px; }
+  .file-grid { grid-template-columns: minmax(0,1fr); gap: 4px; }
   .column-labels { display: none; }
   .file { padding-inline: 16px; }
   .size { text-align: start; }
@@ -198,11 +198,11 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
   .control { transition: none; }
 }
 
-.uploader { display: grid; gap: 16px; }
+.uploader { display: grid; gap: 12px; }
 .uploader p { color: var(--panel-muted); }
 .uploader form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.uploader input { min-width: 0; flex: 1 1 240px; font: inherit; }
-.uploader input::file-selector-button, .copy {
+
+.copy {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid #89988e;
@@ -210,7 +210,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
   cursor: pointer;
   padding: 10px 12px;
   min-height: 44px;
-  margin-right: 4px;
+  margin-right: 0;
 }
 .uploader button { background: var(--signal); color: var(--ink); }
 .uploader button:hover { background: #c9ec9a; }
@@ -222,7 +222,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
 .file:target { box-shadow: inset 4px 0 var(--green); }
 .share-url { width: 100%; padding: 8px; font: inherit; }
 
-.parts { margin-top: 8px; }
+.parts { margin-top: 0; }
 .parts summary { width: fit-content; padding-block: 8px; cursor: pointer; font-size: 14px; color: var(--green); }
 .part-panel {
   margin-top: 8px;
@@ -266,4 +266,86 @@ h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 500; line-height: 1.2; }
   .pieces { grid-template-columns: repeat(min(8,var(--columns)), minmax(0,1fr)); }
   .piece { height: 20px; }
   .part-stats { gap: 4px; }
+}
+
+.top { background: white; }
+.brand, .file-name, .drop { display: flex; align-items: center; gap: 12px; }
+.brand i, .intro > div:first-child::before {
+  content: "";
+  display: block;
+  transform: skew(-16deg);
+  background: repeating-linear-gradient(to right,currentColor 0 8px,transparent 8px 12px);
+}
+.brand i { width: 32px; height: 24px; color: var(--green); margin-left: 4px; }
+.bar nav a { text-decoration: none; }
+.bar nav a:hover { text-decoration: underline; }
+.intro > div:first-child::before {
+  width: 80px;
+  height: 24px;
+  color: var(--signal);
+
+  margin: 0 0 24px 4px;
+}
+.intro {
+  padding: 36px 40px;
+  background: var(--panel);
+  color: var(--panel-text);
+  border-radius: 20px;
+}
+.lede { color: var(--panel-muted); font-size: 17px; margin-top: 16px; }
+.range-example { padding: 24px; background: #1c4035; border-radius: 12px; }
+.range-example h2 { font-size: 22px; }
+.uploader p { font-size: 15px; }
+.drop {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px dashed #90ad9d;
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.drop:hover, .drop.over { background: #305444; border-color: var(--signal); }
+.drop:focus-within { outline: 2px solid var(--signal); outline-offset: 3px; }
+svg { flex: none; width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.drop svg { color: var(--signal); }
+.file-name svg { width: 40px; height: 40px; padding: 8px; background: #edf4ee; border-radius: 8px; color: var(--green); }
+.file-name bdi { min-width: 0; }
+.file:has(.preview) .file-name svg { background: #edf1f7; color: #405777; }
+.catalog-heading h2 { font-size: 28px; }
+.column-labels { border-radius: 12px 12px 0 0; border: 1px solid var(--line); }
+.file { border-inline: 1px solid var(--line); padding-block: 16px 8px; }
+.file:last-child { border-radius: 0 0 12px 12px; }
+.download { gap: 8px; }
+.copy, .probe { border-color: #ccd5ce; }
+.parts summary { font-weight: 600; }
+@media (min-width:901px) {
+  .parts summary, .preview summary { margin-left: 52px; }
+  .file:has(.preview):not(:has(details[open])) details { display: inline-block; }
+  .file:has(.preview):not(:has(details[open])) .preview summary { margin-left: 20px; }
+
+  .actions { justify-content: flex-end; }
+  .column-labels span:last-child { text-align: end; }
+}
+@media (max-width:900px) {
+  .intro { padding: 24px; }
+  .range-example { padding: 16px; }
+  .size { margin-left: 52px; }
+  .files .file:first-child { border-radius: 12px 12px 0 0; }
+  .files { border: none; }
+  .file { padding-top: 16px; }
+}
+@media (max-width:520px) {
+  .shell { width: calc(100% - 24px); }
+  main { padding-top: 16px; }
+  .intro { padding: 20px 16px; margin-bottom: 28px; }
+  .brand { font-size: 16px; gap: 8px; }
+  .bar nav { max-width: 112px; text-align: right; font-size: 13px; }
+  .drop, .uploader button { flex-basis: 100%; justify-content: center; }
+  .actions .control { padding-inline: 8px; font-size: 13px; }
+  .actions { gap: 4px; }
+  .download svg { display: none; }
+  .file { padding-inline: 12px; }
 }
