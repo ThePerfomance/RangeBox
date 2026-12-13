@@ -1,4 +1,4 @@
-# Проектирование RangeBox
+# Проектирование Perfxmance Relay
 
 ## Архитектура
 
@@ -47,7 +47,7 @@ FastAPI предоставляет OpenAPI и валидацию через Pyda
 ```mermaid
 sequenceDiagram
   participant C as Клиент
-  participant A as RangeBox
+  participant A as Perfxmance Relay
   participant D as Файл
   C->>A: HEAD /files/id
   A->>D: open + fstat

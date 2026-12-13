@@ -69,7 +69,7 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
             if provider is not None:
                 provider.shutdown()
 
-    app = FastAPI(title="RangeBox", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="Perfxmance Relay", version="1.0.0", lifespan=lifespan)
     app.mount("/static", StaticFiles(directory=_ASSETS / "static"), name="static")
     templates = Jinja2Templates(directory=_ASSETS)
 

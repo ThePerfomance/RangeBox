@@ -103,3 +103,39 @@ files?.querySelectorAll(".copy").forEach((button) => {
     }
   });
 });
+
+const sizeFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+for (const size of document.querySelectorAll(".size")) {
+  const bytes = Number(size.dataset.bytes);
+  if (bytes < 1024) continue;
+  const power = Math.min(4, Math.floor(Math.log2(bytes) / 10));
+  size.title = size.textContent;
+  size.textContent = sizeFormat.format(bytes / 1024 ** power) + " " + ["Б", "КиБ", "МиБ", "ГиБ", "ТиБ"][power];
+}
+
+if (form) {
+  const zone = form.querySelector(".drop");
+  const input = zone.querySelector("input");
+  const caption = zone.querySelector("span");
+  const hint = caption.textContent;
+  input.addEventListener("change", () => {
+    caption.textContent = input.files[0]?.name || hint;
+    form.querySelector("#upload-status").textContent = "";
+  });
+  zone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    if (!input.disabled) zone.classList.add("over");
+  });
+  zone.addEventListener("dragleave", () => zone.classList.remove("over"));
+  zone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    zone.classList.remove("over");
+    if (input.disabled) return;
+    if (event.dataTransfer.files.length !== 1) {
+      form.querySelector("#upload-status").textContent = "Перетащите один файл за раз.";
+      return;
+    }
+    input.files = event.dataTransfer.files;
+    input.dispatchEvent(new Event("change"));
+  });
+}

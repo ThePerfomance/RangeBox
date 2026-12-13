@@ -4,30 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Каталог файлов с поддержкой докачки через HTTP Range">
-  <title>RangeBox — каталог файлов</title>
-  <link rel="stylesheet" href="/static/site.css?v=3">
-  <script src="/static/site.js?v=2" defer></script>
+  <title>Perfxmance Relay — каталог файлов</title>
+  <link rel="stylesheet" href="/static/site.css?v=5">
+  <script src="/static/site.js?v=5" defer></script>
   <script src="/static/parts.js?v=1" defer></script>
 </head>
 <body>
   <header class="top">
     <div class="shell bar">
-      <a class="brand" href="/">RangeBox</a>
+      <a class="brand" href="/"><i aria-hidden="true"></i>Perfxmance Relay</a>
       <nav aria-label="Документация"><a href="/docs">Документация API</a></nav>
     </div>
   </header>
   <main class="shell">
     <section class="intro" aria-labelledby="page-title">
       <div>
-        <h1 id="page-title">Каталог файлов<br>с докачкой</h1>
-        <p class="lede">Скачивайте наборы данных, проверяйте HTTP Range и смотрите видео с перемоткой.</p>
+        <h1 id="page-title">Файлы с докачкой</h1>
+        <p class="lede">Скачивайте по частям и продолжайте с места остановки. Держите вкладку открытой, чтобы сохранить прогресс.</p>
       </div>
       {% if owner %}
       <div class="range-example uploader">
         <h2>Загрузить файл</h2>
-        <p>После загрузки файл увидят все, кто откроет каталог.</p>
+        <p>Файл будет доступен всем, кто откроет каталог.</p>
         <form id="upload">
-          <input type="file" aria-label="Выбрать файл" required>
+          <label class="drop">
+            <input type="file" aria-label="Выбрать файл" required>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>
+            <span>Выберите файл или перетащите сюда</span>
+          </label>
           <button class="control" type="submit">Загрузить</button>
           <progress max="100" value="0" hidden aria-label="Ход загрузки"></progress>
           <span role="status" id="upload-status"></span>
@@ -54,7 +58,7 @@
 
     <section class="catalog" aria-labelledby="files-title">
       <div class="catalog-heading">
-        <h2 id="files-title">Доступные файлы</h2>
+        <h2 id="files-title">Каталог файлов</h2>
         {% if files %}<p>Всего: {{ files | length }}</p>{% endif %}
       </div>
       {% if files %}
@@ -65,10 +69,15 @@
         {% for file in files %}
         <li class="file" id="{{ file.id }}">
           <div class="file-grid file-row">
-            <div class="file-name"><bdi>{{ file.name }}</bdi></div>
-            <div class="size">{{ "{:,}".format(file.size).replace(",", " ") }} байт</div>
+            <div class="file-name">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                {% if file.preview %}<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/>
+                {% else %}<path d="M5 2h9l5 5v15H5ZM14 2v6h5M9 12h6m-6 4h4"/>{% endif %}
+              </svg>
+              <bdi>{{ file.name }}</bdi></div>
+            <div class="size" data-bytes="{{ file.size }}">{{ "{:,}".format(file.size).replace(",", " ") }} байт</div>
             <div class="actions">
-              <a class="control download" href="{{ file.url }}" download>Скачать<span class="sr-only"> {{ file.name }}</span></a>
+              <a class="control download" href="{{ file.url }}" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Скачать<span class="sr-only"> {{ file.name }}</span></a>
               <button type="button" class="control copy" aria-label="Скопировать ссылку на {{ file.name }}" hidden>Ссылка</button>
               <button class="control probe" type="button" data-url="{{ file.url }}" aria-label="Проверить Range для {{ file.name }}" hidden>Проверить Range</button>
             </div>
