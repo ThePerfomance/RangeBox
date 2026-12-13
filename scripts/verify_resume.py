@@ -15,13 +15,29 @@ class Hasher(Protocol):
     """Операция обновления состояния хеша."""
 
     def update(self, data: bytes, /) -> None:
-        """Добавить блок в расчёт."""
+        """Добавить блок к текущему состоянию хеша.
+
+        Args:
+            data: Очередная порция содержимого HTTP-ответа.
+        """
 
 
 def hash_response(
     client: httpx.Client, url: str, headers: dict[str, str], expected: int, digest: Hasher
 ) -> None:
-    """Потоково добавить тело ожидаемого HTTP-ответа в хеш."""
+    """Обновить хеш по блокам HTTP-ответа с ожидаемым статусом.
+
+    Args:
+        client: Клиент с базовым адресом сервиса.
+        url: Путь к опубликованному файлу.
+        headers: Заголовки полного или частичного запроса.
+        expected: Ожидаемый код HTTP.
+        digest: Обновляемое состояние хеша.
+
+    Raises:
+        RuntimeError: Полученный статус отличается от ожидаемого.
+        httpx.HTTPError: Запрос или чтение ответа завершились ошибкой.
+    """
     with client.stream("GET", url, headers=headers) as response:
         if response.status_code != expected:
             raise RuntimeError(f"Ожидался HTTP {expected}, получен HTTP {response.status_code}")
@@ -30,7 +46,13 @@ def hash_response(
 
 
 def main() -> None:
-    """Сверить хеш полного файла с хешем двух последовательно принятых частей."""
+    """Сравнить SHA-256 полной копии и двух последовательных диапазонов.
+
+    Raises:
+        SystemExit: Некорректные аргументы, неподходящий файл или несовпадение хешей.
+        RuntimeError: Сервер вернул неожиданный статус скачивания.
+        httpx.HTTPError: Не удалось получить каталог, метаданные или содержимое.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="http://127.0.0.1:8000")
     parser.add_argument("--name", default="measurements.csv")

@@ -26,7 +26,19 @@ logger = logging.getLogger("uvicorn.error.rangebox")
 async def stream_bytes(
     file: anyio.AsyncFile[bytes], start: int, count: int
 ) -> AsyncIterator[bytes]:
-    """Читать не более count байтов блоками до CHUNK_SIZE."""
+    """Передать выбранный участок файла блоками до 64 КиБ.
+
+    Args:
+        file: Открытый двоичный файл с исходной позицией в начале.
+        start: Смещение первого байта от начала файла.
+        count: Количество байтов для передачи.
+
+    Yields:
+        Очередной блок в пределах запрошенного участка.
+
+    Raises:
+        OSError: Ошибка ввода-вывода или преждевременное окончание файла.
+    """
     if start:
         await file.seek(start)
     while count:
@@ -38,10 +50,29 @@ async def stream_bytes(
 
 
 def _file_stat(file: IO[bytes]) -> os.stat_result:
+    """Получить метаданные по открытому дескриптору.
+
+    Args:
+        file: Открытый двоичный файл.
+
+    Returns:
+        Снимок метаданных того объекта, из которого читается ответ.
+
+    Raises:
+        OSError: Система не смогла прочитать метаданные.
+    """
     return os.fstat(file.fileno())
 
 
 def _etag(info: os.stat_result) -> str:
+    """Сформировать валидатор версии из метаданных открытого файла.
+
+    Args:
+        info: Результат fstat с размером, идентификатором и временными метками.
+
+    Returns:
+        Значение ETag в двойных кавычках для сравнения с If-Range.
+    """
     version = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
     return f'"{hashlib.sha256(repr(version).encode()).hexdigest()}"'
 
@@ -50,6 +81,13 @@ class DownloadResponse(Response):
     """Открывает файл перед отправкой заголовков и закрывает при завершении."""
 
     def __init__(self, entry: PublishedFile, preview: bool, tracer: Tracer) -> None:
+        """Сохранить параметры ответа до начала отправки.
+
+        Args:
+            entry: Запись выбранного файла.
+            preview: Признак запроса на встроенный просмотр видео.
+            tracer: Трассировщик операции передачи.
+        """
         super().__init__()
         self.entry = entry
         self.preview = preview
@@ -57,7 +95,16 @@ class DownloadResponse(Response):
 
     @override
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        """Отправить метаданные или поток в рамках жизненного цикла ASGI."""
+        """Отправить ответ ASGI и закрыть файл даже при отмене передачи.
+
+        Args:
+            scope: Метод, заголовки и другие данные HTTP-запроса.
+            receive: Канал входящих событий ASGI.
+            send: Канал отправки заголовков и тела клиенту.
+
+        Raises:
+            OSError: Ошибка чтения метаданных или содержимого открытого файла.
+        """
         if await anyio.to_thread.run_sync(self.entry.metadata) is None:
             await JSONResponse({"detail": "Файл не найден"}, status_code=404)(scope, receive, send)
             return
@@ -96,6 +143,16 @@ class DownloadResponse(Response):
     def _prepare(
         self, scope: Scope, file: anyio.AsyncFile[bytes], info: os.stat_result
     ) -> Response:
+        """Выбрать статус, заголовки и тело для открытого файла.
+
+        Args:
+            scope: Контекст ASGI с методом и исходными заголовками.
+            file: Дескриптор для ленивого чтения тела.
+            info: Метаданные того же дескриптора.
+
+        Returns:
+            Ответ с метаданными, потоком байтов или статусом ошибки.
+        """
         if not stat.S_ISREG(info.st_mode):
             return Response(status_code=404)
 

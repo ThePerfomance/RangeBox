@@ -12,6 +12,14 @@ from rangebox.transfer import CHUNK_SIZE, stream_bytes
 
 @pytest.fixture
 def client(tmp_path: Path) -> Iterator[TestClient]:
+    """Подготовить каталог с обычным, пустым и скрытым файлами и подпапкой.
+
+    Args:
+        tmp_path: Временная папка теста.
+
+    Yields:
+        Клиент FastAPI на время одного сценария.
+    """
     (tmp_path / "данные.csv").write_bytes(b"abcdefghij")
     (tmp_path / "empty.bin").touch()
     (tmp_path / ".hidden").touch()
@@ -21,10 +29,27 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
 
 
 def get_url(client: TestClient, name: str = "данные.csv") -> str:
+    """Найти ссылку на тестовый файл в JSON-каталоге.
+
+    Args:
+        client: Клиент тестируемого приложения.
+        name: Ожидаемое имя публикации.
+
+    Returns:
+        Относительный URL для скачивания.
+
+    Raises:
+        StopIteration: Публикация отсутствует в ответе.
+    """
     return next(str(row["url"]) for row in client.get("/api/files").json() if row["name"] == name)
 
 
 def test_catalog_and_assets(client: TestClient) -> None:
+    """Проверить доступность каталога, стилей и фильтрацию записей.
+
+    Args:
+        client: Клиент приложения с тестовым каталогом.
+    """
     assert client.get("/healthz").json() == {"status": "ok"}
     assert client.get("/").status_code == 200
     assert client.get("/static/site.css").status_code == 200
@@ -32,6 +57,11 @@ def test_catalog_and_assets(client: TestClient) -> None:
 
 
 def test_resume_reconstructs_body(client: TestClient) -> None:
+    """Сверить две части неизменившейся версии с полным ответом.
+
+    Args:
+        client: Клиент приложения с тестовым каталогом.
+    """
     url = get_url(client)
     full = client.get(url)
     head = client.head(url, headers={"Range": "bytes=1-2"})
@@ -49,6 +79,11 @@ def test_resume_reconstructs_body(client: TestClient) -> None:
 
 
 def test_stale_or_weak_validator_returns_whole_file(client: TestClient) -> None:
+    """Проверить возврат целой копии при слабом или устаревшем валидаторе.
+
+    Args:
+        client: Клиент приложения с тестовым каталогом.
+    """
     url = get_url(client)
     etag = client.head(url).headers["etag"]
     for validator in ('"old"', f"W/{etag}"):
@@ -58,6 +93,11 @@ def test_stale_or_weak_validator_returns_whole_file(client: TestClient) -> None:
 
 
 def test_unsatisfiable_and_empty(client: TestClient) -> None:
+    """Проверить границы пустого файла и ответы 416.
+
+    Args:
+        client: Клиент приложения с тестовым каталогом.
+    """
     for name, size in [("данные.csv", 10), ("empty.bin", 0)]:
         url = get_url(client, name)
         response = client.get(url, headers={"Range": "bytes=10-"})
@@ -68,6 +108,12 @@ def test_unsatisfiable_and_empty(client: TestClient) -> None:
 
 
 def test_missing_or_removed_file(client: TestClient, tmp_path: Path) -> None:
+    """Проверить обработку неизвестного ключа и удалённого файла.
+
+    Args:
+        client: Клиент приложения с тестовым каталогом.
+        tmp_path: Изолированная временная папка теста.
+    """
     assert client.get("/files/" + "0" * 64).status_code == 404
     url = get_url(client)
     (tmp_path / "данные.csv").unlink()
@@ -75,6 +121,11 @@ def test_missing_or_removed_file(client: TestClient, tmp_path: Path) -> None:
 
 
 def test_browser_playback_is_restricted_to_known_formats(tmp_path: Path) -> None:
+    """Проверить встроенный просмотр MP4 и принудительное скачивание HTML.
+
+    Args:
+        tmp_path: Изолированная временная папка теста.
+    """
     (tmp_path / "demo.mp4").write_bytes(b"demo")
     (tmp_path / "x.html").write_text("<b>Demo</b>", encoding="utf-8")
     with TestClient(create_app(tmp_path)) as client:
@@ -87,11 +138,17 @@ def test_browser_playback_is_restricted_to_known_formats(tmp_path: Path) -> None
 
 
 def test_stream_reads_bounded_blocks(tmp_path: Path) -> None:
+    """Проверить неполный последний блок и смещение начала чтения.
+
+    Args:
+        tmp_path: Изолированная временная папка теста.
+    """
     path = tmp_path / "big.bin"
     payload = b"a" * (CHUNK_SIZE + 7) + b"tail"
     path.write_bytes(payload)
 
     async def collect() -> None:
+        """Проверить размер блоков и содержимое среза, прочитанного со смещением."""
         async with await anyio.open_file(path, "rb") as file:
             blocks = [block async for block in stream_bytes(file, 2, CHUNK_SIZE + 5)]
         assert list(map(len, blocks)) == [CHUNK_SIZE, 5]
@@ -101,6 +158,11 @@ def test_stream_reads_bounded_blocks(tmp_path: Path) -> None:
 
 
 def test_open_error_returns_service_unavailable(client: TestClient) -> None:
+    """Проверить статус 503 при отказе в открытии файла.
+
+    Args:
+        client: Клиент приложения с тестовым каталогом.
+    """
     url = get_url(client)
     with patch("rangebox.transfer.anyio.open_file", side_effect=PermissionError):
         assert client.get(url).status_code == 503

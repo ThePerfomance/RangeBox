@@ -12,7 +12,14 @@ from rangebox.catalog import PublishedFile
 
 
 def can_upload(request: Request) -> bool:
-    """Разрешить запись только с локального адреса и локальным Host."""
+    """Проверить адрес клиента и имя хоста перед записью.
+
+    Args:
+        request: Прямой запрос к экземпляру приложения.
+
+    Returns:
+        True для loopback-клиента с разрешённым Host.
+    """
     return (
         request.client is not None
         and request.client.host in {"127.0.0.1", "::1"}
@@ -21,7 +28,20 @@ def can_upload(request: Request) -> bool:
 
 
 async def publish(request: Request, root: Path, name: str) -> tuple[PublishedFile, int]:
-    """Принять один файл без перезаписи существующей публикации."""
+    """Записать поток во временный файл и опубликовать его под свободным именем.
+
+    Args:
+        request: PUT-запрос с необработанным телом файла.
+        root: Папка с поддержкой жёстких ссылок.
+        name: Имя файла без компонентов пути.
+
+    Returns:
+        Запись публикации и число записанных байтов.
+
+    Raises:
+        HTTPException: Неверное имя (400), запрет записи (403), конфликт (409) или ошибка диска (503).
+        ClientDisconnect: Клиент прервал отправку тела запроса.
+    """
     if not can_upload(request):
         raise HTTPException(403, "Загрузка доступна только на компьютере сервера")
     if (

@@ -6,7 +6,12 @@ from shutil import copyfileobj
 
 
 def main() -> None:
-    """Подготовить воспроизводимый набор данных и скопировать видео."""
+    """Создать демонстрационные данные, пропуская существующие файлы.
+
+    Raises:
+        SystemExit: Некорректные параметры командной строки.
+        OSError: Не удалось подготовить каталог, записать CSV или скопировать видео.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dir", type=Path, default=Path("data"))
     parser.add_argument("--rows", type=int, default=250_000)

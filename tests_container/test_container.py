@@ -9,6 +9,7 @@ LARGE_FILE_SIZE = 5 * 1024**3
 
 def test_demo_image_supports_resume() -> None:
     # Sparse-файл позволяет проверить 64-битное смещение без передачи 5 ГиБ.
+    """Проверить склейку диапазонов и смещение более 4 ГиБ через TCP в Docker."""
     command = (
         "mkdir /tmp/catalog && cp /app/data/* /tmp/catalog/ && "
         "truncate -s 5G /tmp/catalog/large.bin && "

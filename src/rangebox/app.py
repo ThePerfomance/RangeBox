@@ -34,7 +34,15 @@ class FileItem(BaseModel):
 
 
 def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAPI:
-    """Собрать приложение с каталогом, шаблоном и трассировкой."""
+    """Собрать приложение с каталогом и трассировкой.
+
+    Args:
+        root: Каталог публикаций. По умолчанию берётся RANGEBOX_DATA или data.
+        tracer: Внешний трассировщик. При его отсутствии используется настройка RANGEBOX_TRACE.
+
+    Returns:
+        Приложение FastAPI с маршрутами каталога, публикации и скачивания.
+    """
     folder = root if root is not None else Path(os.environ.get("RANGEBOX_DATA", "data"))
     folder = folder.resolve()
     share_base = os.getenv("RANGEBOX_SHARE_URL", "").rstrip("/")
@@ -47,6 +55,14 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        """Завершить работу собственного провайдера трассировки при остановке.
+
+        Args:
+            _: Экземпляр FastAPI, переданный менеджером жизненного цикла.
+
+        Yields:
+            Управление серверу на время обслуживания запросов.
+        """
         try:
             yield
         finally:
@@ -58,6 +74,11 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
     templates = Jinja2Templates(directory=_ASSETS)
 
     def file_items() -> list[FileItem]:
+        """Подготовить актуальный список файлов для HTML и JSON.
+
+        Returns:
+            Метаданные доступных файлов в порядке отображения.
+        """
         files = []
         for entry in Catalog(folder).entries():
             size = entry.metadata()
@@ -75,6 +96,14 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
 
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home(request: Request) -> Response:
+        """Отобразить каталог с доступными клиенту действиями.
+
+        Args:
+            request: Запрос страницы с адресом клиента и заголовком Host.
+
+        Returns:
+            HTML-каталог с формой отправки для локального клиента.
+        """
         return templates.TemplateResponse(
             request,
             "index.html",
@@ -87,7 +116,18 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
 
     @app.put("/api/files", status_code=201)
     async def upload(request: Request, name: str) -> FileItem:
-        """Опубликовать тело запроса под новым именем с локального компьютера."""
+        """Опубликовать один файл из тела PUT-запроса.
+
+        Args:
+            request: Запрос с потоком байтов файла.
+            name: Имя публикации из строки запроса.
+
+        Returns:
+            Метаданные созданного файла для ответа со статусом 201.
+
+        Raises:
+            HTTPException: Клиенту запрещена запись, имя неверно или занято либо запись не удалась.
+        """
         entry, size = await publish(request, folder, name)
         return FileItem(
             id=entry.id,
@@ -99,10 +139,20 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
+        """Подтвердить доступность HTTP-процесса без обращения к диску.
+
+        Returns:
+            Словарь со значением ok в поле status.
+        """
         return {"status": "ok"}
 
     @app.get("/api/files")
     def list_files() -> list[FileItem]:
+        """Перечислить публикации, доступные на момент запроса.
+
+        Returns:
+            Список записей каталога с относительными ссылками на скачивание.
+        """
         return file_items()
 
     @app.get(
@@ -123,7 +173,20 @@ def create_app(root: Path | None = None, tracer: Tracer | None = None) -> FastAP
         range_header: Annotated[str | None, Header(alias="Range")] = None,
         if_range: Annotated[str | None, Header(alias="If-Range")] = None,
     ) -> Response:
-        """Скачать файл или узнать его метаданные через HEAD."""
+        """Выбрать публикацию для GET или HEAD.
+
+        Args:
+            file_id: Ключ из каталога публикаций.
+            inline: Запрос встроенного просмотра поддерживаемого видео.
+            range_header: Значение Range для схемы API. Обработчик читает все заголовки из ASGI.
+            if_range: Валидатор If-Range, который обработчик сверяет после открытия файла.
+
+        Returns:
+            ASGI-ответ, открывающий файл при отправке.
+
+        Raises:
+            HTTPException: В каталоге отсутствует запрошенный ключ.
+        """
         entry = Catalog(folder).get(file_id)
         if entry is None:
             raise HTTPException(status_code=404, detail="Файл не найден")

@@ -9,6 +9,11 @@ from rangebox.app import create_app
 
 
 def test_share(tmp_path: Path) -> None:
+    """Проверить доступ гостя к публикации и защиту от перезаписи.
+
+    Args:
+        tmp_path: Изолированная временная папка теста.
+    """
     owner = TestClient(create_app(tmp_path), client=("127.0.0.1", 5000))
     guest = TestClient(create_app(tmp_path), client=("192.168.31.25", 5000))
     params = {"name": "данные 01.csv"}
@@ -26,6 +31,12 @@ def test_share(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("name", ["../file", ".env", "a/b", "a:stream", "CON.txt", "a.", "x" * 260])
 def test_bad_name(tmp_path: Path, name: str) -> None:
+    """Проверить отказ до создания файла с недопустимым именем.
+
+    Args:
+        tmp_path: Изолированная временная папка теста.
+        name: Проверяемое недопустимое имя.
+    """
     owner = TestClient(create_app(tmp_path), client=("127.0.0.1", 5000))
     assert owner.put("/api/files", params={"name": name}, content=b"x").status_code == 400
     assert not list(tmp_path.iterdir())

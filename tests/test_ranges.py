@@ -21,6 +21,12 @@ from rangebox.ranges import ByteRange, UnsatisfiableRange, select_range
     ],
 )
 def test_range_selection(header: str | None, expected: ByteRange | None) -> None:
+    """Сопоставить поддерживаемые и игнорируемые заголовки с ожидаемым результатом.
+
+    Args:
+        header: Значение заголовка Range.
+        expected: Ожидаемые границы или None для полного ответа.
+    """
     assert select_range(header, 10) == expected
 
 
@@ -36,6 +42,12 @@ def test_range_selection(header: str | None, expected: ByteRange | None) -> None
     ],
 )
 def test_outside_file(header: str, size: int) -> None:
+    """Различить обратные границы и недостижимый диапазон.
+
+    Args:
+        header: Значение заголовка Range.
+        size: Размер файла в байтах.
+    """
     if header == "bytes=99-10":
         assert select_range(header, size) is None
     else:

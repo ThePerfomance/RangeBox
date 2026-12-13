@@ -19,16 +19,37 @@ class ByteRange:
 
     @property
     def length(self) -> int:
-        """Вернуть количество байтов."""
+        """Вычислить длину диапазона с обеими границами включительно.
+
+        Returns:
+            Число байтов от start до end.
+        """
         return self.end - self.start + 1
 
 
 def _decimal_key(digits: str) -> tuple[int, str]:
+    """Подготовить длинную десятичную строку к числовому сравнению.
+
+    Args:
+        digits: Последовательность цифр из заголовка Range.
+
+    Returns:
+        Длина и текст числа после удаления ведущих нулей.
+    """
     value = digits.lstrip("0")
     return len(value), value
 
 
 def _bounded_integer(digits: str, limit: int) -> int:
+    """Ограничить смещение до преобразования длинной строки в число.
+
+    Args:
+        digits: Строка десятичных цифр.
+        limit: Включительная верхняя граница.
+
+    Returns:
+        Меньшее из значения строки и заданного предела.
+    """
     length, value = _decimal_key(digits)
     if (length, value) > _decimal_key(str(limit)):
         return limit
@@ -36,14 +57,17 @@ def _bounded_integer(digits: str, limit: int) -> int:
 
 
 def select_range(header: str | None, size: int) -> ByteRange | None:
-    """Выбрать диапазон или вернуть None для передачи целого файла.
+    """Вычислить один диапазон по размеру текущего файла.
 
     Args:
-        header: Значение Range из GET-запроса.
-        size: Размер текущего представления в байтах.
+        header: Значение Range из GET-запроса или None.
+        size: Полный размер представления в байтах.
+
+    Returns:
+        Включительные границы или None для выдачи всего файла.
 
     Raises:
-        UnsatisfiableRange: Диапазон корректен, но недостижим.
+        UnsatisfiableRange: Корректный диапазон не пересекается с файлом.
     """
     match = _PATTERN.fullmatch(header.strip()) if header is not None else None
     if match is None:
