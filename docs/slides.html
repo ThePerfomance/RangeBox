@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RangeBox — защита варианта 18</title>
+<style>
+:root { font: 17px/1.45 Arial,sans-serif; background:#e6ede9; color:#102a23; }
+body { margin:0; }
+main { width:min(76rem,calc(100% - 2rem)); margin:1.5rem auto .8rem; }
+section {
+  background:#f8faf7; box-sizing:border-box; min-height: min(65dvh,40rem);
+  padding:clamp(1.5rem,6vw,5rem); margin:0 0 1rem; border-radius:.65rem;
+}
+.cover { background:#123e34; color:#fff; align-content:center; }
+.cover p { color:#d3eee4; }
+h1,h2,h3,p { margin-top:0; }
+h1 { font-size:clamp(2.65rem,7vw,5.4rem); line-height:1; letter-spacing:-.04em; max-width:13ch; margin-bottom:1.1rem; }
+h2 { font-size:clamp(1.85rem,4.2vw,3.15rem); line-height:1.08; letter-spacing:-.035em; margin-bottom:1.2rem; }
+h3 { font-size:1.1em; margin-bottom:.2rem; }
+p,li,td,th { font-size:clamp(1rem,2.25vw,1.4rem); }
+li { margin-bottom:.55rem; }
+.summary { margin-bottom:1.6rem; }
+.exhibit { display:grid; grid-template-columns:1fr 1fr; gap:1rem 2.2rem; margin:1.8rem 0; }
+.exhibit > div { border-top: 3px solid #569b82; padding-top:.75rem; min-width:0; }
+code { font: .91em Arial,sans-serif; font-weight:600; overflow-wrap:anywhere; }
+table { border-collapse:collapse; width:100%; max-width:55rem; margin-top:1.2rem; }
+th, td { text-align:left; padding:.65rem .9rem .65rem 0; border-bottom:1px solid #c0d7cd; }
+th[scope=row] { width:5rem; color:#15634a; }
+.timeline { display:flex; flex-wrap:wrap; gap:.45rem; margin:1.6rem 0; }
+.timeline div { flex:1 1 10rem; padding:.8rem; background:#daece2; font-size:1.1rem; }
+.timeline div:last-child { background:#20664e; color:#fff; }
+a { color:#18533f; text-underline-offset:.2em; }
+footer { font-size:.85rem; margin-top:1.5rem; }
+nav { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:.75rem; }
+button { font:inherit; padding:.4rem .85rem; color:#123e34; background:#fff; border:1px solid #729789; border-radius:.35rem; cursor:pointer; }
+button:disabled { opacity:.52; cursor:default; }
+:focus-visible { outline:3px solid #268062; outline-offset:3px; }
+@media (max-width:640px) { .exhibit {grid-template-columns:1fr;} section {min-height:auto;} }
+@media print {
+  @page { size:landscape; margin:0; }
+  body { background:#fff; }
+  main { width:auto; margin:0; }
+  section,section[hidden] { display:block; min-height:100vh; margin:0; border-radius:0; break-after:page; print-color-adjust:exact; }
+  nav { display:none !important; }
+}
+</style>
+<main>
+<section class="cover">
+  <p>Индивидуальное творческое задание, вариант 18</p>
+  <h1>Потоковая передача файлов</h1>
+  <p>RangeBox на FastAPI с докачкой через HTTP Range</p>
+</section>
+<section>
+  <h2>С какого байта продолжить загрузку</h2>
+  <p class="summary">Клиент сохраняет полученную часть и запрашивает остаток с нужного смещения.</p>
+  <div class="timeline" aria-label="Пример загрузки файла из 8192 байтов">
+    <div>Байты 0–1023 уже сохранены</div><div>Байты 1024–8191 нужно скачать</div>
+  </div>
+  <div class="exhibit">
+    <div><h3>Запрос</h3><p><code>Range: bytes=1024-</code><br><code>If-Range: "&lt;ETag&gt;"</code></p></div>
+    <div><h3>Ответ</h3><p><code>206 Partial Content</code><br><code>Content-Range: bytes 1024-8191/8192</code></p></div>
+  </div>
+  <footer><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-14">RFC 9110, §14</a></footer>
+</section>
+<section>
+  <h2>Ответы сервера</h2>
+  <table>
+    <tbody>
+      <tr><th scope="row">200</th><td>Файл целиком. Этот ответ клиент также получает при несовпадении <code>If-Range</code>.</td></tr>
+      <tr><th scope="row">206</th><td>Запрошенный диапазон. Заголовок <code>Content-Range</code> показывает его границы и полный размер.</td></tr>
+      <tr><th scope="row">416</th><td>Диапазон выходит за пределы файла. В <code>Content-Range</code> сервер сообщает полный размер.</td></tr>
+    </tbody>
+  </table>
+  <footer><a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5">RFC 9110, §13.1.5</a></footer>
+</section>
+<section>
+  <h2>Как сервер читает файл</h2>
+  <div class="exhibit">
+    <div><h3>Маршрут FastAPI</h3><p>Находит файл по ID в индексе каталога.</p></div>
+    <div><h3>Открытие файла</h3><p>Получает размер и ETag по открытому дескриптору.</p></div>
+    <div><h3>Выбор диапазона</h3><p>Сверяет ETag и вычисляет начальный и конечный байты.</p></div>
+    <div><h3>Поток ответа</h3><p>Переходит к смещению через <code>seek</code> и читает порциями до 64 КиБ.</p></div>
+  </div>
+</section>
+<section>
+  <h2>Демонстрация</h2>
+  <ol>
+    <li>В каталоге запросим первые 1024 байта CSV. Браузер покажет код и границы ответа.</li>
+    <li>Откроем MP4 и перемотаем на середину.</li>
+    <li>Сверим SHA-256 полного ответа и двух последовательно скачанных частей.</li>
+  </ol>
+  <p><code>uv run --locked python scripts/verify_resume.py</code></p>
+</section>
+<section>
+  <h2>Как проверили докачку</h2>
+  <div class="exhibit">
+    <div><h3>Pytest</h3><p>34 теста. Покрытие кода приложения — 93,13%.</p></div>
+    <div><h3>Docker и Testcontainers</h3><p>В сетевом тесте запрашиваются последние 32 байта файла размером 5 ГиБ.</p></div>
+  </div>
+  <p>Ruff проверяет код и форматирование. mypy проверяет типы в строгом режиме.</p>
+</section>
+<section>
+  <h2>Границы прототипа</h2>
+  <ul>
+    <li>Оператор публикует готовые файлы в локальном каталоге.</li>
+    <li>Каждый запрос поддерживает один диапазон байтов.</li>
+    <li>Новые версии файлов публикуются под новыми именами.</li>
+  </ul>
+</section>
+<nav aria-label="Управление слайдами" hidden>
+  <span id="count" aria-live="polite"></span>
+  <button type="button" id="prev">Назад</button>
+  <button type="button" id="next">Далее</button>
+</nav>
+</main>
+<script>
+const slides = [...document.querySelectorAll("main > section")];
+const prev = document.querySelector("#prev");
+const next = document.querySelector("#next");
+const count = document.querySelector("#count");
+let current = 0;
+function go(index) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  slides.forEach((slide, i) => slide.hidden = i !== current);
+  prev.disabled = current === 0;
+  next.disabled = current === slides.length - 1;
+  count.textContent = `${current + 1} / ${slides.length}`;
+  window.scrollTo(0, 0);
+}
+prev.addEventListener("click", () => go(current - 1));
+next.addEventListener("click", () => go(current + 1));
+document.addEventListener("keydown", (event) => {
+  if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+    event.preventDefault();
+    const target = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: slides.length - 1};
+    go(target[event.key]);
+  } else if (event.code === "Space" && !event.target.closest("button, a")) {
+    event.preventDefault();
+    go(current + 1);
+  }
+});
+document.querySelector("nav").hidden = false;
+go(0);
+</script>
+</html>

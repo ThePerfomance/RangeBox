@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Каталог файлов с поддержкой докачки через HTTP Range">
+  <title>RangeBox — каталог файлов</title>
+  <link rel="stylesheet" href="/static/site.css?v=3">
+  <script src="/static/site.js?v=2" defer></script>
+  <script src="/static/parts.js?v=1" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell bar">
+      <a class="brand" href="/">RangeBox</a>
+      <nav aria-label="Документация"><a href="/docs">Документация API</a></nav>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Каталог файлов<br>с докачкой</h1>
+        <p class="lede">Скачивайте наборы данных, проверяйте HTTP Range и смотрите видео с перемоткой.</p>
+      </div>
+      {% if owner %}
+      <div class="range-example uploader">
+        <h2>Загрузить файл</h2>
+        <p>После загрузки файл увидят все, кто откроет каталог.</p>
+        <form id="upload">
+          <input type="file" aria-label="Выбрать файл" required>
+          <button class="control" type="submit">Загрузить</button>
+          <progress max="100" value="0" hidden aria-label="Ход загрузки"></progress>
+          <span role="status" id="upload-status"></span>
+        </form>
+        <noscript>Для отправки файла включите JavaScript.</noscript>
+      </div>
+      {% else %}
+      <figure class="range-example">
+        <figcaption>Запрос первых 1&nbsp;024 байтов</figcaption>
+        <code>Range: bytes=0-1023</code>
+        <div class="ruler" aria-hidden="true">
+          {% for group in range(4) %}
+          <span>
+            {% for segment in range(4) %}<i></i>{% endfor %}
+          </span>
+          {% endfor %}
+        </div>
+        <div class="ruler-labels" aria-hidden="true">
+          <span>0</span><span>256</span><span>512</span><span>768</span><span>1&nbsp;023</span>
+        </div>
+      </figure>
+      {% endif %}
+    </section>
+
+    <section class="catalog" aria-labelledby="files-title">
+      <div class="catalog-heading">
+        <h2 id="files-title">Доступные файлы</h2>
+        {% if files %}<p>Всего: {{ files | length }}</p>{% endif %}
+      </div>
+      {% if files %}
+      <div class="column-labels file-grid" aria-hidden="true">
+        <span>Имя файла</span><span>Размер</span><span>Действия</span>
+      </div>
+      <ul data-base="{{ share_base }}" class="files" role="list" data-range="bytes=0-1023">
+        {% for file in files %}
+        <li class="file" id="{{ file.id }}">
+          <div class="file-grid file-row">
+            <div class="file-name"><bdi>{{ file.name }}</bdi></div>
+            <div class="size">{{ "{:,}".format(file.size).replace(",", " ") }} байт</div>
+            <div class="actions">
+              <a class="control download" href="{{ file.url }}" download>Скачать<span class="sr-only"> {{ file.name }}</span></a>
+              <button type="button" class="control copy" aria-label="Скопировать ссылку на {{ file.name }}" hidden>Ссылка</button>
+              <button class="control probe" type="button" data-url="{{ file.url }}" aria-label="Проверить Range для {{ file.name }}" hidden>Проверить Range</button>
+            </div>
+          </div>
+          <p class="result" role="status"></p>
+          {% if file.size %}
+          <details class="parts" data-size="{{ file.size }}" hidden>
+            <summary>Скачать по частям<span class="sr-only"> {{ file.name }}</span></summary>
+            <div class="part-panel">
+              <div class="part-line">
+                <strong class="part-title">Фрагменты файла</strong>
+                <span class="percent">0%</span>
+              </div>
+              <div class="part-line part-stats">
+                <span class="received"></span>
+                <span class="part-count"></span>
+              </div>
+              <div class="pieces" aria-hidden="true"></div>
+              <div class="part-line">
+                <div class="part-key">
+                  <span class="done">Получено</span>
+                  <span class="active">Загружается</span>
+                  <span>Ожидает</span>
+                </div>
+                <div class="part-pages" hidden>
+                  <button type="button" class="previous" aria-label="Предыдущие фрагменты">←</button>
+                  <span></span>
+                  <button type="button" class="next" aria-label="Следующие фрагменты">→</button>
+                </div>
+              </div>
+              <p class="byte-range"></p>
+              <div class="part-controls">
+                <button type="button" class="control transfer">Начать скачивание</button>
+                <a class="control save-parts" download="{{ file.name }}" hidden>Сохранить файл</a>
+                <button type="button" class="control reset-parts" hidden>Сбросить</button>
+                <label><input type="checkbox" class="slow" {% if file.size <= 8388608 %}checked{% endif %}> Демо с паузами</label>
+              </div>
+              <p class="part-message" role="status"></p>
+            </div>
+          </details>
+          {% endif %}
+          {% if file.preview %}
+          <details class="preview">
+            <summary>Открыть видео<span class="sr-only"> {{ file.name }}</span></summary>
+            <video controls preload="none" aria-label="{{ file.name }}">
+              <source src="{{ file.url }}?inline=true">
+            </video>
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">В каталоге пока нет файлов.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+*
+!pyproject.toml
+!uv.lock
+!src
+!src/**
+!scripts
+!scripts/demo_data.py
+!demo
+!demo/sample.mp4
+**/__pycache__
