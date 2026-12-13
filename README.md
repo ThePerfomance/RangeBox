@@ -47,7 +47,7 @@ docker run --rm -p 127.0.0.1:8000:8000 rangebox:ci
 | [Техническое задание](docs/TASK.md) | Требования варианта 18 и условия приёмки |
 | [Архитектура](docs/DESIGN.md) | Диаграммы, разделение ответственности и выбранные компромиссы |
 | [Отчёт](docs/REPORT.md) | Результаты проверок |
-| [Защита](docs/DEFENSE.md) | Краткая речь на 2 минуты и [слайды](docs/slides.html) |
+| [Защита](docs/DEFENSE.md) | [Доклад на 2 минуты](docs/Доклад.txt), [PowerPoint](docs/Perfxmance-Relay.pptx), [PDF](docs/Perfxmance-Relay.pdf) и [слайды в браузере](docs/slides.html) |
 | [Описание для pull request](docs/PULL_REQUEST.md) | Состав изменений и порядок проверки |
 
 [Swagger UI](http://127.0.0.1:8000/docs) доступен при запущенном приложении. Корневая страница и скрипты проверки работают без подключения к CDN. Swagger UI по умолчанию загружает свои ресурсы с CDN.
