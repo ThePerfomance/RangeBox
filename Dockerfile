@@ -14,4 +14,4 @@ RUN .venv/bin/python scripts/demo_data.py && chown 10001:10001 /app/data
 
 USER 10001:10001
 EXPOSE 8000
-CMD ["/app/.venv/bin/uvicorn", "rangebox.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/app/.venv/bin/uvicorn", "rangebox.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]
