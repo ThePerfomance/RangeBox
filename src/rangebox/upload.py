@@ -18,13 +18,17 @@ def can_upload(request: Request) -> bool:
         request: Прямой запрос к экземпляру приложения.
 
     Returns:
-        True для loopback-клиента с разрешённым Host.
+        True для локального клиента или настроенного шлюза Docker с локальным Host.
     """
-    return (
-        request.client is not None
-        and request.client.host in {"127.0.0.1", "::1"}
-        and request.url.hostname in {"localhost", "127.0.0.1", "::1", "testserver"}
-    )
+    if request.client is None:
+        return False
+    peer = request.client.host
+    host = request.url.hostname
+    if peer in {"127.0.0.1", "::1"}:
+        return host in {"localhost", "127.0.0.1", "::1", "testserver"}
+    # Только для порта Docker, опубликованного на 127.0.0.1.
+    gateway = os.getenv("RANGEBOX_UPLOAD_GATEWAY")
+    return bool(gateway) and peer == gateway and host in {"localhost", "127.0.0.1", "::1"}
 
 
 async def publish(request: Request, root: Path, name: str) -> tuple[PublishedFile, int]:

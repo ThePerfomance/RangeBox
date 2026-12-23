@@ -30,6 +30,8 @@ uv run --locked python scripts/verify_resume.py
 
 ## Запуск в Docker
 
+Для загрузки файлов через форму в Docker Desktop используйте [локальный режим с томом данных](docs/USER_GUIDE.md#4-запуск-в-docker). Команды ниже запускают демонстрационный каталог без доверенного шлюза.
+
 ```text
 docker build -t rangebox:ci .
 docker run --rm -p 127.0.0.1:8000:8000 rangebox:ci

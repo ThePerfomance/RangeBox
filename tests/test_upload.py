@@ -40,3 +40,24 @@ def test_bad_name(tmp_path: Path, name: str) -> None:
     owner = TestClient(create_app(tmp_path), client=("127.0.0.1", 5000))
     assert owner.put("/api/files", params={"name": name}, content=b"x").status_code == 400
     assert not list(tmp_path.iterdir())
+
+
+def test_docker_upload_gateway(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Разрешать загрузку только для явно выбранного шлюза и локального Host."""
+    app = create_app(tmp_path)
+    gateway = "172.17.0.1"
+    local = TestClient(app, base_url="http://localhost:8001", client=(gateway, 5000))
+    path = "/api/files?name=demo.csv"
+    monkeypatch.delenv("RANGEBOX_UPLOAD_GATEWAY", raising=False)
+    assert 'id="upload"' not in local.get("/").text
+    assert local.put(path, content=b"x").status_code == 403
+
+    monkeypatch.setenv("RANGEBOX_UPLOAD_GATEWAY", gateway)
+    other = TestClient(app, base_url="http://localhost:8001", client=("172.17.0.2", 5000))
+    for browser, url in [(local, "http://192.168.1.5:8001"), (other, "http://localhost:8001")]:
+        assert 'id="upload"' not in browser.get(url + "/").text
+        assert browser.put(url + path, content=b"x").status_code == 403
+
+    assert 'id="upload"' in local.get("/").text
+    assert local.put(path, content=b"demo").status_code == 201
+    assert (tmp_path / "demo.csv").read_bytes() == b"demo"
